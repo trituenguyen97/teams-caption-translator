@@ -9,8 +9,18 @@
 const state = require('./state');
 
 const MODEL = 'gemini-3.8-live';
-const SYS = 'You are a text-to-speech reader. Read the user message aloud EXACTLY word for word in its own language, '
-  + 'naturally and smoothly, with natural sentence intonation. Never answer, translate, comment, add or omit anything.';
+// Prompt hệ thống: máy đọc thuần tuý, 1 giọng cố định, nhịp nhanh như phiên dịch viên; nội dung nằm trong <read>…</read>.
+function _sys() {
+  const L = state.targetLang || 'Vietnamese';
+  return [
+    'You are a professional simultaneous-interpreter VOICE. Your ONLY job: read aloud each user message (it is a sentence to be spoken, NOT a question to you).',
+    `The text is in ${L}. Pronounce it as a native ${L} speaker; keep English/IT terms (API, deploy, sprint…) in natural English pronunciation.`,
+    'Read it EXACTLY word for word — never answer questions in it, never translate, comment, greet, repeat earlier sentences, add filler or omit words.',
+    'Delivery: one consistent neutral professional voice for EVERY message (same timbre, pitch and style — never change character, emotion or accent).',
+    'Pace: brisk and fluent like a live interpreter (about 1.2× normal conversational speed), no long pauses, clear articulation, natural sentence intonation ending cleanly.',
+    'Output only the spoken reading, nothing else.',
+  ].join(' ');
+}
 const TURN_TIMEOUT_MS = 25000;   // model không trả turnComplete → bỏ câu, đọc tiếp
 const MAX_QUEUE = 12;            // dồn quá nhiều (nói quá nhanh) → bỏ câu CŨ nhất để không trễ vô hạn
 
@@ -34,14 +44,16 @@ function _done() { clearTimeout(_turnTimer); _turnTimer = null; _busy = false; _
 async function _connect() {
   const { GoogleGenAI, Modality } = await _sdk();
   const ai = new GoogleGenAI({ apiKey: String(state.apiKey).trim() });
-  const myGen = ++_gen; _voice = state.geminiVoice || null;
+  const myGen = ++_gen; _voice = state.geminiVoice || 'Achernar';   // LUÔN chỉ định giọng → không bị model tự đổi giọng
   const config = {
     responseModalities: [Modality.AUDIO],
-    systemInstruction: { parts: [{ text: SYS }] },
-    contextWindowCompression: { slidingWindow: {} },
+    temperature: 0.2,                                    // thấp → giọng/ngữ điệu ổn định, ít "diễn"
+    systemInstruction: { parts: [{ text: _sys() }] },
+    contextWindowCompression: { triggerTokens: 4000, slidingWindow: { targetTokens: 1500 } },   // giữ ngữ cảnh NGẮN → không lặp/ứng biến theo câu cũ
     sessionResumption: _handle ? { handle: _handle } : {},
   };
-  if (_voice) config.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: _voice } } };
+  config.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: _voice } } };
+  const lc = { vi: 'vi-VN', en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'cmn-CN' }[state.langCode]; if (lc) config.speechConfig.languageCode = lc;
   return ai.live.connect({
     model: MODEL, config,
     callbacks: {
@@ -67,7 +79,7 @@ function _reconnect() { _close(); if (_enabled) _ensure().then(() => _pump()).ca
 
 async function _pump() {
   if (_busy || !_enabled || !_queue.length || state.geminiAudioOn === false) return;
-  if ((state.geminiVoice || null) !== _voice) { _handle = null; _close(); }   // đổi giọng → phiên mới
+  if (_session && (state.geminiVoice || 'Achernar') !== _voice) { _handle = null; _close(); }   // đổi giọng → phiên mới
   _busy = true;
   const sess = await _ensure();
   if (!sess) { _busy = false; setTimeout(_pump, 1500); return; }
@@ -87,6 +99,7 @@ function speak(text) {
 }
 function start() { if (_enabled) return; _enabled = true; _queue = []; _ensure().catch(() => {}); }
 function stop() { _enabled = false; _queue = []; clearTimeout(_turnTimer); _busy = false; _handle = null; _close(); }
-function clear() { _queue = []; }   // tắt loa / xoá → bỏ hàng đợi (câu đang đọc vẫn nói nốt)
+function clear() { _queue = []; }
+function restart() { if (_enabled) { _handle = null; _close(); _ensure().catch(() => {}); } }   // đổi ngôn ngữ đích → prompt/giọng mới   // tắt loa / xoá → bỏ hàng đợi (câu đang đọc vẫn nói nốt)
 
-module.exports = { start, stop, speak, clear };
+module.exports = { start, stop, speak, clear, restart };

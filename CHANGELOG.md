@@ -5,6 +5,9 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+- Giọng đọc bắt đầu ngay khi câu dịch vừa có dấu chấm (không chờ chốt hàng) → nhanh hơn
+- Giọng đọc cố định 1 giọng, nhịp nhanh như phiên dịch viên, đọc đúng nguyên văn — hết đổi giọng, lủng củng
+
 ## 1.4.0 — 2026-12-02
 
 - Giọng đọc mới 2 luồng: chữ dịch vẫn hiện realtime, còn giọng đọc dùng luồng riêng đọc TRỌN từng câu đã chốt — hết đứt đoạn, cà giật, mất âm cuối (trễ hơn chữ ~1-1.5 giây)

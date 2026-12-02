@@ -20,7 +20,14 @@ const { bcp47 } = require('./langs');
 const MODELS = { 'live-translate': 'gemini-3.5-live-translate-preview', 'live-3.8': 'gemini-3.8-live' };
 function _engine() { return 'live-translate'; }   // luôn 3.5 Live Translate (chỉ lấy CHỮ); giọng đọc = luồng riêng tts-live.js
 const ttsLive = require('./tts-live');
-function _say(rows) { for (const r of rows) if (r && r.o && r.t) ttsLive.speak(r.t); }   // chỉ đọc hàng có bản dịch THẬT (bỏ câu nói trùng ngôn ngữ đích)
+// Đọc NGAY khi 1 câu DỊCH vừa có dấu kết câu (theo luồng chữ dịch, không chờ chốt hàng). _spokenN = số câu dịch đã gửi đọc trong lượt.
+let _spokenN = 0;
+function _speakDone(final) {
+  const sents = _splitPos(_outAcc);
+  const done = final ? sents.length : _doneCount(_outAcc);
+  for (let k = _spokenN; k < done; k++) ttsLive.speak(sents[k].text);
+  if (done > _spokenN) _spokenN = done;
+}
 // Prompt dịch cho model đối thoại (3.8 Live): CHỈ dịch, không trả lời/bình luận; nói trùng đích → im lặng (như echoTargetLanguage:false).
 function _translatePrompt() {
   const tgt = state.targetLang || 'Vietnamese';
@@ -280,7 +287,6 @@ function _pump(final) {
     rows = inSent.slice(0, nIn).map(s => ({ o: '', t: s.text }));
   } else rows = [];
   for (let i = 0; i < rows.length; i++) _emitRow(_lineBase + i, rows[i].o, rows[i].t, false);
-  if (turnEnd) _say(rows);   // hết lượt → các hàng còn lại đã chốt → đọc
   let nextId = _lineBase + rows.length;
   if (!turnEnd) {   // dòng LIVE: câu chưa đủ dấu chấm
     const oPrev = inSent.slice(nIn).map(s => s.text).join('\n').trim();
@@ -289,7 +295,7 @@ function _pump(final) {
     else if (oPrev || tPrev) { _emitRow(nextId, oPrev, tPrev, true); nextId++; }
   }
   _trimRowsFrom(nextId);
-  if (turnEnd) { _lineBase += rows.length; _inAcc = ''; _outAcc = ''; _inT = []; _outT = []; _turnEnded = false; _resetCommit(); _clearTurn(); }
+  if (turnEnd) { _speakDone(true); _spokenN = 0; _lineBase += rows.length; _inAcc = ''; _outAcc = ''; _inT = []; _outT = []; _turnEnded = false; _resetCommit(); _clearTurn(); }
   else if (nIn >= 1 && nOut >= _decMode().minOut) _maybeDecide(inSent.slice(0, nIn), outSent.slice(0, nOut));
 }
 function _resetCommit() { _cInPos = 0; _cOutPos = 0; _decTurn++; _decLastAsk = ''; }   // _decTurn++ → kết quả Decision đang bay của lượt cũ bị bỏ
@@ -360,7 +366,6 @@ function _commitFromDecision(src, out, answers, key) {
   if (!nOutC) return;
   const fin = rows;   // KHÔNG _fillerPostproc: heuristic đó vá lỗi T1C; Decision đã ghép theo nghĩa (なるほど↔Ra vậy là đúng)
   for (let i = 0; i < fin.length; i++) _emitRow(_lineBase + i, fin[i].o, fin[i].t, false);
-  _say(fin);   // Decision chốt → đọc ngay
   _lineBase += fin.length;
   _cInPos += src[upto - 1].end; _cOutPos += out[nOutC - 1].end;
   _inT = _inT.slice(upto); _outT = _outT.slice(nOutC);
@@ -370,7 +375,7 @@ function _commitFromDecision(src, out, answers, key) {
 }
 function _flush() { clearTimeout(_emitTimer); clearTimeout(_flushTimer); _pump(true); }
 function _clearTurn() { for (const k in _emit) delete _emit[k]; for (const k in _rowTs) delete _rowTs[k]; _maxId = _lineBase - 1; _noTransTurn = false; }
-function _endTurnHard() { _lineBase = _maxId + 1; _inAcc = ''; _outAcc = ''; _inT = []; _outT = []; _turnEnded = false; _resetCommit(); _clearTurn(); }
+function _endTurnHard() { _spokenN = 0; _lineBase = _maxId + 1; _inAcc = ''; _outAcc = ''; _inT = []; _outT = []; _turnEnded = false; _resetCommit(); _clearTurn(); }
 
 // ── Audio TTS: gom ~0.4s rồi phát trọn 1 lần (Node Buffer) ──
 function _flushAudio(reason) {
@@ -415,7 +420,7 @@ function _onMessage(gen, m) {
     const itText = sc.inputTranscription && sc.inputTranscription.text;    // lời GỐC
     const otText = sc.outputTranscription && sc.outputTranscription.text;   // bản DỊCH
     if (typeof itText === 'string' && itText) { const mg = _mergeTrans(_inAcc, itText); if (mg !== _inAcc) { _inAcc = mg; changed = true; } }
-    if (typeof otText === 'string' && otText) { const mg = _mergeTrans(_outAcc, otText); if (mg !== _outAcc) { _outAcc = mg; changed = true; } }
+    if (typeof otText === 'string' && otText) { const mg = _mergeTrans(_outAcc, otText); if (mg !== _outAcc) { _outAcc = mg; changed = true; _speakDone(false); } }
     const parts = (sc.modelTurn && sc.modelTurn.parts) || sc.parts;
     if (parts && state.geminiAudioOn !== false) {
       /* audio của luồng dịch BỎ — luồng đọc riêng (tts-live) đọc trọn câu đã chốt */
@@ -487,7 +492,7 @@ function start() {
   if (_started) return;
   if (!isConfigured()) { send('gemini-status', { error: 'no-key' }); return; }
   // KHÔNG reset _lineBase: id phải TĂNG ĐƠN ĐIỆU xuyên start/stop (renderer chỉ xoá list khi bấm Clear).
-  _started = true; _handle = null; _inAcc = ''; _outAcc = ''; _inT = []; _outT = []; _resetCommit(); _clearTurn(); _resetAudio();
+  _started = true; _spokenN = 0; _handle = null; _inAcc = ''; _outAcc = ''; _inT = []; _outT = []; _resetCommit(); _clearTurn(); _resetAudio();
   _ensure().catch(() => {});
   ttsLive.start();
   console.log('[live-translate] start');
@@ -502,7 +507,7 @@ function stop() {
   send('gemini-clear');
   console.log('[live-translate] stop');
 }
-function onTargetLangChanged() { if (_started) { _handle = null; _endTurnHard(); clearTimeout(_emitTimer); clearTimeout(_flushTimer); clearTimeout(_pumpTimer); _resetAudio(); _closeSession(); _ensure().catch(() => {}); } }   // đổi đích/giọng → phiên mới
+function onTargetLangChanged() { if (_started) { ttsLive.restart(); _handle = null; _endTurnHard(); clearTimeout(_emitTimer); clearTimeout(_flushTimer); clearTimeout(_pumpTimer); _resetAudio(); _closeSession(); _ensure().catch(() => {}); } }   // đổi đích/giọng → phiên mới
 function setAudioOn(on) { state.geminiAudioOn = !!on; if (!on) { _resetAudio(); ttsLive.clear(); send('gemini-clear'); } }
 
 // Validate API key (zero-cost: ListModels). Trả { ok } | { ok:false, error }.
