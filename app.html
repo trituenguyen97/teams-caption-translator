@@ -1408,6 +1408,10 @@
           <button class="lay-opt" data-layout="dual" title="2 luồng (gốc | dịch)" type="button"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="5" height="1.6" rx=".8" opacity=".5"/><rect x="2" y="6" width="5" height="1.6" rx=".8" opacity=".5"/><rect x="2" y="9" width="5" height="1.6" rx=".8" opacity=".5"/><rect x="9" y="4.5" width="5" height="1.6" rx=".8"/><rect x="9" y="7.5" width="5" height="1.6" rx=".8"/></svg></button>
         </div>
       </div>
+      <label class="menu-row menu-check" title="Chờ hết câu mới đọc: mượt, liền mạch hơn nhưng trễ thêm ~1-3s">
+        <input type="checkbox" id="s-wholesent" />
+        <span data-i18n="settings.wholeSentence">Đọc trọn câu (mượt hơn, trễ hơn)</span>
+      </label>
       <label class="menu-row menu-check" id="s-savehistory-row">
         <input type="checkbox" id="s-savehistory" />
         <span data-i18n="settings.saveHistory">Tự lưu lịch sử phiên</span>
@@ -1669,6 +1673,7 @@
       _spView = ['md', 'artifact', 'slides'].includes(s.summaryView) ? s.summaryView : 'html';
       _systemWithMic = !!s.systemWithMic; if (sWithMic) sWithMic.checked = _systemWithMic;
       _saveHistory = s.saveHistory !== false; if (sSaveHistory) sSaveHistory.checked = _saveHistory;
+      { const w = document.getElementById('s-wholesent'); if (w) w.checked = s.ttsWholeSentence !== false; }
       if (sTranslateModel) sTranslateModel.value = (s.translateModel === 'live-3.8') ? 'live-3.8' : 'live-translate';
       _audioProcessName = s.audioProcessName || '';
       _audioProcessApp = s.audioProcessApp || '';
@@ -2071,6 +2076,7 @@
       if (_recordingActive && _lastCaptureSource === 'system') { stopAudioCapture(); startAudioCapture('system'); }
     });
 
+    document.getElementById('s-wholesent')?.addEventListener('change', (e) => api.saveSettings({ ttsWholeSentence: !!e.target.checked }));
     sTranslateModel?.addEventListener('change', () => {   // Model dịch → main mở phiên mới với model đã chọn
       api.saveSettings({ translateModel: sTranslateModel.value });
     });
@@ -2626,7 +2632,7 @@
     let _gemCtx = null, _gemPlayhead = 0, _gemNodes = [];
     const _GEM_LEAD = 0.18;        // jitter buffer 180ms: độ trễ MỤC TIÊU, hấp thụ nhiễu IPC main→renderer
     const _GEM_SOFT_LEAD = 0.6;    // lead vượt mức này → tăng NHẸ tốc độ chunk MỚI (≤1.12) rút cạn dần (KHÔNG nén toàn cục → tránh underrun cà giật)
-    const _GEM_HARD_LEAD = 6.0;      // lead vượt mức này → BỎ đuôi đã xếp ở tương lai, kéo độ trễ về ~LEAD (chặn hàng đợi phình vô hạn → tiếng tụt khỏi text rồi "như tắt")
+    const _GEM_HARD_LEAD = 20.0;      // lead vượt mức này → BỎ đuôi đã xếp ở tương lai, kéo độ trễ về ~LEAD (chặn hàng đợi phình vô hạn → tiếng tụt khỏi text rồi "như tắt")
     function _gemEnsureCtx() {
       if (!_gemCtx || _gemCtx.state === 'closed') { _gemCtx = new (window.AudioContext || window.webkitAudioContext)(); _gemPlayhead = 0; _gemNodes = []; }
       if (_gemCtx.state === 'suspended') _gemCtx.resume().catch(() => {});

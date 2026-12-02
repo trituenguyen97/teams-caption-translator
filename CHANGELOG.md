@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+- Thêm tuỳ chọn "Đọc trọn câu" (mặc định bật): chờ hết câu mới đọc bản dịch nên giọng liền mạch, mượt hơn (trễ thêm ~1-3 giây); tắt để đọc ngay như trước
+
 ## 1.2.1 — 2026-12-02
 
 - Sửa giọng đọc bản dịch bị giật, to nhỏ, mất chữ cuối câu

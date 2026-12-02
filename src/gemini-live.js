@@ -380,9 +380,12 @@ function _flushAudio(reason) {
 function _bufAudio(b64) {
   const b = Buffer.from(b64, 'base64');
   _audioBuf.push(b); _audioSamples += b.length >> 1;
-  if (_audioSamples >= AUDIO_MAX_SAMPLES) { _flushAudio('max'); return; }
+  // "Đọc trọn câu": GIỮ audio tới dấu kết câu (break) / hết lượt → phát 1 mạch cả câu (trễ hơn ~1-3s, mượt hơn).
+  //  An toàn: câu quá dài (12s) hoặc model im 1.5s mà chưa có dấu câu → vẫn phát.
+  const whole = state.ttsWholeSentence !== false;
+  if (_audioSamples >= (whole ? 24000 * 12 : AUDIO_MAX_SAMPLES)) { _flushAudio('max'); return; }
   clearTimeout(_audioIdleTimer);
-  _audioIdleTimer = setTimeout(() => _flushAudio('idle'), AUDIO_IDLE_MS);
+  _audioIdleTimer = setTimeout(() => _flushAudio('idle'), whole ? 1500 : AUDIO_IDLE_MS);
 }
 function _audioBreakOnText() {
   const s = (_outAcc || '').replace(/\s+$/, '');

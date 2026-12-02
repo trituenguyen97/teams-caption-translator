@@ -22,6 +22,7 @@ module.exports = {
   apiKey: '',
   geminiAudioOn: true,   // bật/tắt đọc to (TTS dịch)
   geminiVoice: 'Achernar',
+  ttsWholeSentence: true,   // đọc trọn câu (chờ hết câu mới phát) — mượt hơn, trễ hơn
   translateModel: 'live-translate',   // 'live-translate' (gemini-3.5-live-translate-preview) | 'live-3.8' (gemini-3.8-live)
 
   // Yêu cầu tóm tắt RIÊNG do người dùng tự gõ trên app — chèn thêm vào prompt tóm tắt (giữ nguyên prompt gốc).
