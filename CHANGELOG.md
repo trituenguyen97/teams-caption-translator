@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+## 1.2.1 — 2026-12-02
+
 - Sửa giọng đọc bản dịch bị giật, to nhỏ, mất chữ cuối câu
 
 ## 1.2.0 — 2026-11-25
