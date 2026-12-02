@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+## 1.4.0 — 2026-12-02
+
 - Giọng đọc mới 2 luồng: chữ dịch vẫn hiện realtime, còn giọng đọc dùng luồng riêng đọc TRỌN từng câu đã chốt — hết đứt đoạn, cà giật, mất âm cuối (trễ hơn chữ ~1-1.5 giây)
 - Luôn dịch bằng Gemini 3.5 Live Translate (bỏ tuỳ chọn chọn model dịch và ô "Đọc trọn câu")
 
