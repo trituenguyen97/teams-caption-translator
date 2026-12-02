@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+## 1.4.1 — 2026-12-02
+
 - Giọng đọc bắt đầu ngay khi câu dịch vừa có dấu chấm (không chờ chốt hàng) → nhanh hơn
 - Giọng đọc cố định 1 giọng, nhịp nhanh như phiên dịch viên, đọc đúng nguyên văn — hết đổi giọng, lủng củng
 
