@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+- Sửa giọng đọc bản dịch bị đứt đoạn, cà giật và mất âm cuối câu khi người nói tiếp tục nói (model không còn tự ngắt giữa chừng)
+
 ## 1.3.0 — 2026-12-02
 
 - Thêm tuỳ chọn "Đọc trọn câu" (mặc định bật): chờ hết câu mới đọc bản dịch nên giọng liền mạch, mượt hơn (trễ thêm ~1-3 giây); tắt để đọc ngay như trước

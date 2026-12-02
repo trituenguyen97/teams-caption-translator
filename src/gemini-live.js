@@ -395,7 +395,8 @@ function _audioBreakOnText() {
   if ((c === '.' || c === ',') && /\d/.test(s[s.length - 2] || '')) return;
   if (!_audioBuf.length) return;
   clearTimeout(_audioBreakTimer);
-  _audioBreakTimer = setTimeout(() => _flushAudio('break'), AUDIO_BREAK_GRACE_MS);
+  // Chữ dịch thường về TRƯỚC audio của từ cuối → chờ đuôi lâu hơn khi đọc trọn câu (tránh tách từ cuối thành mẩu riêng)
+  _audioBreakTimer = setTimeout(() => _flushAudio('break'), state.ttsWholeSentence !== false ? 600 : AUDIO_BREAK_GRACE_MS);
 }
 function _resetAudio() { clearTimeout(_audioIdleTimer); _audioIdleTimer = null; clearTimeout(_audioBreakTimer); _audioBreakTimer = null; _audioBuf = []; _audioSamples = 0; }
 
@@ -435,6 +436,9 @@ async function _connect() {
     outputAudioTranscription: {},
     contextWindowCompression: { slidingWindow: {} },
     sessionResumption: _handle ? { handle: _handle } : {},
+    // Mặc định Live API NGẮT lượt trả lời khi phát hiện tiếng nói mới (barge-in) → họp nói liên tục = audio dịch bị
+    // cắt cụt đuôi câu / đứt đoạn. NO_INTERRUPTION: model dịch NỐT câu đang đọc rồi mới sang câu mới.
+    realtimeInputConfig: { activityHandling: 'NO_INTERRUPTION' },
   };
   // echoTargetLanguage:false → model im lặng khi audio đã ở ngôn ngữ đích (cắt feedback TTS↔mic). Nói trùng đích → echo ở _pump.
   if (engine === 'live-translate') config.translationConfig = { targetLanguageCode: bcp47(state.langCode), echoTargetLanguage: false };
