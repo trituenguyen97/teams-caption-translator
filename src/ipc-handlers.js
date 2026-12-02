@@ -112,6 +112,8 @@ function registerAll(app) {
     systemWithMic:     Store.get('systemWithMic',     false),
     saveHistory:       Store.get('saveHistory',       true),
     ttsWholeSentence:  Store.get('ttsWholeSentence',  true),
+    ttsVoice:          Store.get('ttsVoice',          0),
+    ttsSpeed:          Store.get('ttsSpeed',          1.5),
   }));
 
   ipcMain.on('save-settings', (_, s) => {
@@ -145,6 +147,8 @@ function registerAll(app) {
     if (s.systemWithMic !== undefined) { Store.set('systemWithMic', !!s.systemWithMic); }   // Audio hệ thống kèm mic (renderer-only, áp 'Toàn hệ thống')
     if (s.saveHistory !== undefined) { Store.set('saveHistory', !!s.saveHistory); }   // tự lưu lịch sử phiên (renderer-only, IndexedDB)
     if (s.geminiVoice   !== undefined) { Store.set('geminiVoice', s.geminiVoice); state.geminiVoice = s.geminiVoice; try { geminiLive.onTargetLangChanged(); } catch {} }   // đổi giọng → nối lại phiên áp giọng mới
+    if (s.ttsVoice !== undefined) { const v = Math.max(0, Math.min(9, s.ttsVoice | 0)); Store.set('ttsVoice', v); state.ttsVoice = v; }
+    if (s.ttsSpeed !== undefined) { const v = Math.max(0.8, Math.min(2.2, +s.ttsSpeed || 1.5)); Store.set('ttsSpeed', v); state.ttsSpeed = v; }
     if (s.ttsWholeSentence !== undefined) { const v = !!s.ttsWholeSentence; Store.set('ttsWholeSentence', v); state.ttsWholeSentence = v; }
     if (s.translateModel !== undefined) { const v = (s.translateModel === 'live-3.8') ? 'live-3.8' : 'live-translate'; Store.set('translateModel', v); state.translateModel = v; try { geminiLive.onTargetLangChanged(); } catch {} }   // đổi model dịch → phiên mới
     send('settings-saved', { ok: true });
@@ -174,6 +178,7 @@ function registerAll(app) {
     try { const p = payload || {}; return await geminiText.summarizeOverall(p.captions || [], p.facts || null); }
     catch (e) { return { ok: false, error: e.message, quota: geminiText.hydrogenQuota() }; }
   });
+  ipcMain.handle('tts-local-status', () => ({ ready: require('./tts-local').isAvailable() }));
   ipcMain.handle('hydrogen-quota', () => geminiText.hydrogenQuota());
   // Artifact (tương tác JS + trình chiếu) từ biên bản Markdown — tạo theo yêu cầu, 1 lượt Hydrogen.
   ipcMain.handle('summarize-artifact', async (_, payload) => {

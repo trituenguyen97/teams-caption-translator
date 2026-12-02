@@ -11,7 +11,8 @@
   "dependencies": {
     "@google/genai": "^2.9.0",
     "application-loopback": "1.2.7",
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "sherpa-onnx-node": "^1.13.8"
   },
   "devDependencies": {
     "electron": "^33.4.11",
@@ -39,7 +40,9 @@
     ],
     "asarUnpack": [
       "node_modules/application-loopback/**",
-      "node_modules/@google/genai/**"
+      "node_modules/@google/genai/**",
+      "node_modules/sherpa-onnx-node/**",
+      "node_modules/sherpa-onnx-*/**"
     ],
     "publish": [
       {

@@ -5,6 +5,9 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+- Giọng đọc mới Supertonic-3 chạy trên máy: 1 giọng cố định, đọc nhanh, không đổi giọng, không tốn lượt — chọn 10 giọng + tốc độ đọc trong Cài đặt
+- Lần đầu app tự tải giọng đọc (~120MB) trong nền; trong lúc tải tạm dùng giọng Gemini
+
 ## 1.4.1 — 2026-12-02
 
 - Giọng đọc bắt đầu ngay khi câu dịch vừa có dấu chấm (không chờ chốt hàng) → nhanh hơn

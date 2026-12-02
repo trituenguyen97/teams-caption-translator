@@ -1408,6 +1408,15 @@
           <button class="lay-opt" data-layout="dual" title="2 luồng (gốc | dịch)" type="button"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="5" height="1.6" rx=".8" opacity=".5"/><rect x="2" y="6" width="5" height="1.6" rx=".8" opacity=".5"/><rect x="2" y="9" width="5" height="1.6" rx=".8" opacity=".5"/><rect x="9" y="4.5" width="5" height="1.6" rx=".8"/><rect x="9" y="7.5" width="5" height="1.6" rx=".8"/></svg></button>
         </div>
       </div>
+      <div class="menu-row" id="s-tts-row">
+        <span data-i18n="settings.ttsVoice">Giọng đọc (trên máy)</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <select id="s-tts-voice" style="flex:1"></select>
+          <input type="range" id="s-tts-speed" min="1" max="2" step="0.05" style="width:90px" title="Tốc độ đọc">
+          <span id="s-tts-speed-v" style="font-size:11px;min-width:34px">1.50×</span>
+        </div>
+        <span class="menu-note" id="s-tts-st"></span>
+      </div>
       <label class="menu-row menu-check" id="s-savehistory-row">
         <input type="checkbox" id="s-savehistory" />
         <span data-i18n="settings.saveHistory">Tự lưu lịch sử phiên</span>
@@ -2149,6 +2158,24 @@
       const _mb = document.getElementById('menu-btn');
       _mb && _mb.addEventListener('click', () => { _closeAppList(); if (sCapture && sCapture.value === 'system') loadAudioProcesses(_audioProcessName, _audioProcessApp); });
     }
+
+    // ── Giọng đọc Supertonic-3 (trên máy): chọn giọng + tốc độ + trạng thái tải model lần đầu ──
+    (function initTtsLocal() {
+      const sel = document.getElementById('s-tts-voice'), sp = document.getElementById('s-tts-speed'), spv = document.getElementById('s-tts-speed-v'), st = document.getElementById('s-tts-st');
+      if (!sel || !api.ttsLocalStatus) return;
+      for (let i = 0; i < 10; i++) { const o = document.createElement('option'); o.value = i; o.textContent = t('settings.ttsVoiceN', { n: i + 1 }); sel.appendChild(o); }
+      api.getSettings().then(s => { sel.value = s.ttsVoice | 0; sp.value = s.ttsSpeed || 1.5; spv.textContent = (+sp.value).toFixed(2) + '×'; }).catch(() => {});
+      sel.addEventListener('change', () => api.saveSettings({ ttsVoice: +sel.value }));
+      sp.addEventListener('input', () => { spv.textContent = (+sp.value).toFixed(2) + '×'; });
+      sp.addEventListener('change', () => api.saveSettings({ ttsSpeed: +sp.value }));
+      const show = (s) => {
+        if (!s) return;
+        st.textContent = (s.ready || s.state === 'ready') ? '' : s.state === 'downloading' ? t('settings.ttsDl', { p: s.percent || 0 })
+          : s.state === 'extracting' ? t('settings.ttsExtract') : s.state === 'error' ? t('settings.ttsErr') : t('settings.ttsDl', { p: 0 });
+      };
+      api.ttsLocalStatus().then(show).catch(() => {});
+      api.onTtsStatus(show);
+    })();
 
     // ── Cập nhật phiên bản (x.y.z): main kiểm tra lúc mở app → có bản mới → chấm đỏ trên ⋮ + hộp thông báo trong Cài đặt ──
     (function initUpdater() {

@@ -2,6 +2,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('__caption', {
   // Cập nhật phiên bản (electron-updater)
+  onTtsStatus:     cb => ipcRenderer.on('tts-status', (_, d) => cb(d)),
+  ttsLocalStatus:  () => ipcRenderer.invoke('tts-local-status'),
   onUpdateStatus:  cb => ipcRenderer.on('update-status', (_, d) => cb(d)),
   updateGet:       () => ipcRenderer.invoke('update-get'),
   updateCheck:     () => ipcRenderer.invoke('update-check'),

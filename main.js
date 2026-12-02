@@ -82,6 +82,8 @@ app.whenReady().then(() => {
   state.geminiAudioOn = Store.get('geminiAudioOn', true);
   state.geminiVoice   = Store.get('geminiVoice',   'Achernar');
   state.ttsWholeSentence = Store.get('ttsWholeSentence', true);
+  state.ttsVoice = Store.get('ttsVoice', 0);
+  state.ttsSpeed = Store.get('ttsSpeed', 1.5);
   state.translateModel = Store.get('translateModel', 'live-translate');
   state.summaryExtra  = Store.get('summaryExtra',   '');       // prompt tóm tắt riêng cũng dùng ở main
   state.theme         = Store.get('theme',         'auto');
@@ -98,7 +100,8 @@ app.whenReady().then(() => {
   Store.set('captureSource', cs);
 
   registerAll(app);
-  require('./src/updater').init();   // kiểm tra phiên bản mới (chỉ bản đã đóng gói)
+  require('./src/updater').init();
+  { const tl = require('./src/tts-local'); tl.setStatusHandler(s => { try { state.win && state.win.webContents.send('tts-status', s); } catch (e) {} }); setTimeout(() => tl.download(), 8000); }   // tải giọng đọc Supertonic lần đầu (nền)   // kiểm tra phiên bản mới (chỉ bản đã đóng gói)
   createWindow();
   startService();
 

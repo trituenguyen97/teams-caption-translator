@@ -7,6 +7,7 @@
  * Đo thật: âm đầu ~0.45s, đọc nguyên văn (kể cả câu hỏi — không trả lời).
  */
 const state = require('./state');
+const local = require('./tts-local');   // giọng CHÍNH (Supertonic-3 trên máy); 3.8 Live chỉ là dự phòng khi chưa có model
 
 const MODEL = 'gemini-3.8-live';
 // Prompt hệ thống: máy đọc thuần tuý, 1 giọng cố định, nhịp nhanh như phiên dịch viên; nội dung nằm trong <read>…</read>.
@@ -77,8 +78,25 @@ async function _ensure() {
 function _close() { const s = _session; _session = null; _gen++; if (s) { try { s.close(); } catch {} } }
 function _reconnect() { _close(); if (_enabled) _ensure().then(() => _pump()).catch(() => {}); }
 
+function _f32ToB64(f32) {
+  const b = Buffer.allocUnsafe(f32.length * 2);
+  for (let i = 0; i < f32.length; i++) { let v = f32[i]; v = v > 1 ? 1 : v < -1 ? -1 : v; b.writeInt16LE(Math.round(v < 0 ? v * 0x8000 : v * 0x7FFF), i * 2); }
+  return b.toString('base64');
+}
+async function _speakLocal(text) {
+  const a = await local.synthesize(text, { sid: state.ttsVoice | 0, lang: state.langCode, speed: +state.ttsSpeed || 1.5 });
+  if (a && state.geminiAudioOn !== false && _enabled) send('gemini-audio', { b64: _f32ToB64(a.samples), sampleRate: a.sampleRate });
+  return !!a;
+}
 async function _pump() {
   if (_busy || !_enabled || !_queue.length || state.geminiAudioOn === false) return;
+  if (local.isAvailable()) {   // Supertonic-3: giọng cố định, tức thì, offline
+    _busy = true; const text = _queue.shift();
+    let ok = false; try { ok = await _speakLocal(text); } catch (e) {}
+    _busy = false;
+    if (ok) { _pump(); return; }
+    _queue.unshift(text);   // lỗi local → rơi xuống 3.8 Live bên dưới
+  }
   if (_session && (state.geminiVoice || 'Achernar') !== _voice) { _handle = null; _close(); }   // đổi giọng → phiên mới
   _busy = true;
   const sess = await _ensure();
@@ -97,7 +115,7 @@ function speak(text) {
   while (_queue.length > MAX_QUEUE) _queue.shift();
   _pump();
 }
-function start() { if (_enabled) return; _enabled = true; _queue = []; _ensure().catch(() => {}); }
+function start() { if (_enabled) return; _enabled = true; _queue = []; if (local.isAvailable()) local.ensure(); else _ensure().catch(() => {}); }
 function stop() { _enabled = false; _queue = []; clearTimeout(_turnTimer); _busy = false; _handle = null; _close(); }
 function clear() { _queue = []; }
 function restart() { if (_enabled) { _handle = null; _close(); _ensure().catch(() => {}); } }   // đổi ngôn ngữ đích → prompt/giọng mới   // tắt loa / xoá → bỏ hàng đợi (câu đang đọc vẫn nói nốt)
