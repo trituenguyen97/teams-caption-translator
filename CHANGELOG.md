@@ -5,6 +5,9 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+- Giọng đọc mới 2 luồng: chữ dịch vẫn hiện realtime, còn giọng đọc dùng luồng riêng đọc TRỌN từng câu đã chốt — hết đứt đoạn, cà giật, mất âm cuối (trễ hơn chữ ~1-1.5 giây)
+- Luôn dịch bằng Gemini 3.5 Live Translate (bỏ tuỳ chọn chọn model dịch và ô "Đọc trọn câu")
+
 ## 1.3.1 — 2026-12-02
 
 - Sửa giọng đọc bản dịch bị đứt đoạn, cà giật và mất âm cuối câu khi người nói tiếp tục nói (model không còn tự ngắt giữa chừng)

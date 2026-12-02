@@ -18,7 +18,9 @@ const { bcp47 } = require('./langs');
 //  • live-translate: model CHUYÊN dịch (translationConfig) — trễ thấp, ổn định.
 //  • live-3.8: model đối thoại đa năng, dịch theo systemInstruction (mạnh ngữ cảnh/thuật ngữ, có thể trễ hơn).
 const MODELS = { 'live-translate': 'gemini-3.5-live-translate-preview', 'live-3.8': 'gemini-3.8-live' };
-function _engine() { return MODELS[state.translateModel] ? state.translateModel : 'live-translate'; }
+function _engine() { return 'live-translate'; }   // luôn 3.5 Live Translate (chỉ lấy CHỮ); giọng đọc = luồng riêng tts-live.js
+const ttsLive = require('./tts-live');
+function _say(rows) { for (const r of rows) if (r && r.o && r.t) ttsLive.speak(r.t); }   // chỉ đọc hàng có bản dịch THẬT (bỏ câu nói trùng ngôn ngữ đích)
 // Prompt dịch cho model đối thoại (3.8 Live): CHỈ dịch, không trả lời/bình luận; nói trùng đích → im lặng (như echoTargetLanguage:false).
 function _translatePrompt() {
   const tgt = state.targetLang || 'Vietnamese';
@@ -278,6 +280,7 @@ function _pump(final) {
     rows = inSent.slice(0, nIn).map(s => ({ o: '', t: s.text }));
   } else rows = [];
   for (let i = 0; i < rows.length; i++) _emitRow(_lineBase + i, rows[i].o, rows[i].t, false);
+  if (turnEnd) _say(rows);   // hết lượt → các hàng còn lại đã chốt → đọc
   let nextId = _lineBase + rows.length;
   if (!turnEnd) {   // dòng LIVE: câu chưa đủ dấu chấm
     const oPrev = inSent.slice(nIn).map(s => s.text).join('\n').trim();
@@ -357,6 +360,7 @@ function _commitFromDecision(src, out, answers, key) {
   if (!nOutC) return;
   const fin = rows;   // KHÔNG _fillerPostproc: heuristic đó vá lỗi T1C; Decision đã ghép theo nghĩa (なるほど↔Ra vậy là đúng)
   for (let i = 0; i < fin.length; i++) _emitRow(_lineBase + i, fin[i].o, fin[i].t, false);
+  _say(fin);   // Decision chốt → đọc ngay
   _lineBase += fin.length;
   _cInPos += src[upto - 1].end; _cOutPos += out[nOutC - 1].end;
   _inT = _inT.slice(upto); _outT = _outT.slice(nOutC);
@@ -414,14 +418,13 @@ function _onMessage(gen, m) {
     if (typeof otText === 'string' && otText) { const mg = _mergeTrans(_outAcc, otText); if (mg !== _outAcc) { _outAcc = mg; changed = true; } }
     const parts = (sc.modelTurn && sc.modelTurn.parts) || sc.parts;
     if (parts && state.geminiAudioOn !== false) {
-      for (const p of parts) { const id = p && (p.inlineData || p.inline_data); const d = id && id.data; if (d) _bufAudio(d); }
+      /* audio của luồng dịch BỎ — luồng đọc riêng (tts-live) đọc trọn câu đã chốt */
     }
     if (changed) {
       _schedulePump();
       clearTimeout(_flushTimer); _flushTimer = setTimeout(() => _pump(true), _turnEnded ? INPUT_GRACE_MS : LONG_IDLE_MS);
-      if (state.geminiAudioOn !== false) _audioBreakOnText();
     }
-    if (sc.turnComplete) { _turnEnded = true; clearTimeout(_flushTimer); _flushTimer = setTimeout(() => _pump(true), INPUT_GRACE_MS); _flushAudio('turn'); }
+    if (sc.turnComplete) { _turnEnded = true; clearTimeout(_flushTimer); _flushTimer = setTimeout(() => _pump(true), INPUT_GRACE_MS); }
   } catch (e) { console.warn('[live-translate] msg lỗi:', e && e.message); }
 }
 
@@ -486,6 +489,7 @@ function start() {
   // KHÔNG reset _lineBase: id phải TĂNG ĐƠN ĐIỆU xuyên start/stop (renderer chỉ xoá list khi bấm Clear).
   _started = true; _handle = null; _inAcc = ''; _outAcc = ''; _inT = []; _outT = []; _resetCommit(); _clearTurn(); _resetAudio();
   _ensure().catch(() => {});
+  ttsLive.start();
   console.log('[live-translate] start');
 }
 function stop() {
@@ -494,11 +498,12 @@ function stop() {
   if (_inAcc || _outAcc) { _turnEnded = true; _flush(); }   // chốt nốt phần đang dở
   _endTurnHard(); _handle = null; _resetAudio();
   _closeSession();
+  ttsLive.stop();
   send('gemini-clear');
   console.log('[live-translate] stop');
 }
 function onTargetLangChanged() { if (_started) { _handle = null; _endTurnHard(); clearTimeout(_emitTimer); clearTimeout(_flushTimer); clearTimeout(_pumpTimer); _resetAudio(); _closeSession(); _ensure().catch(() => {}); } }   // đổi đích/giọng → phiên mới
-function setAudioOn(on) { state.geminiAudioOn = !!on; if (!on) { _resetAudio(); send('gemini-clear'); } }
+function setAudioOn(on) { state.geminiAudioOn = !!on; if (!on) { _resetAudio(); ttsLive.clear(); send('gemini-clear'); } }
 
 // Validate API key (zero-cost: ListModels). Trả { ok } | { ok:false, error }.
 async function validateKey(key) {
