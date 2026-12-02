@@ -33,7 +33,7 @@ Khi người dùng nói kiểu **"sửa X rồi release"**, **"ra bản patch/mi
 ## Model AI đang dùng (Gemini API, key người dùng nhập trong app)
 
 - Dịch: luôn `gemini-3.5-live-translate-preview`, chỉ lấy CHỮ, bỏ audio (`src/gemini-live.js`).
-- Giọng đọc: luồng riêng `gemini-3.8-live` (không giới hạn RPD) đọc nguyên văn từng câu đã chốt (`src/tts-live.js`). Các model TTS generateContent (3.8-flash-tts) ít lượt nên không dùng.
+- Giọng đọc: CHÍNH = Supertonic-3 chạy trên máy (`src/tts-local.js`, sherpa-onnx-node; model tự tải về userData/tts lần đầu, giải nén bằng System32	ar.exe). Dự phòng = `gemini-3.8-live` (`src/tts-live.js`, đổi giọng/chậm nên chỉ dùng khi chưa có model). Đọc ngay khi câu dịch có dấu chấm.
 - Chốt hàng gốc↔dịch: `gemini-decision-1` qua `POST v1beta/decisions` (API chưa có docs; schema xem comment trong `gemini-live.js`).
 - Tóm tắt liên tục: flash-lite → gemma (Markdown). Tóm tắt tổng: `gemini-4-hydrogen` (20 lượt/ngày, tự sinh HTML + MD) (`src/gemini-text.js`).
 - Các model Live chỉ trả AUDIO, không trả text → không dùng được cho tóm tắt hay căn câu.
