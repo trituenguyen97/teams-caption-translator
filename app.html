@@ -2626,7 +2626,7 @@
     let _gemCtx = null, _gemPlayhead = 0, _gemNodes = [];
     const _GEM_LEAD = 0.18;        // jitter buffer 180ms: độ trễ MỤC TIÊU, hấp thụ nhiễu IPC main→renderer
     const _GEM_SOFT_LEAD = 0.6;    // lead vượt mức này → tăng NHẸ tốc độ chunk MỚI (≤1.12) rút cạn dần (KHÔNG nén toàn cục → tránh underrun cà giật)
-    const _GEM_HARD_LEAD = 1.8;    // lead vượt mức này → BỎ đuôi đã xếp ở tương lai, kéo độ trễ về ~LEAD (chặn hàng đợi phình vô hạn → tiếng tụt khỏi text rồi "như tắt")
+    const _GEM_HARD_LEAD = 6.0;      // lead vượt mức này → BỎ đuôi đã xếp ở tương lai, kéo độ trễ về ~LEAD (chặn hàng đợi phình vô hạn → tiếng tụt khỏi text rồi "như tắt")
     function _gemEnsureCtx() {
       if (!_gemCtx || _gemCtx.state === 'closed') { _gemCtx = new (window.AudioContext || window.webkitAudioContext)(); _gemPlayhead = 0; _gemNodes = []; }
       if (_gemCtx.state === 'suspended') _gemCtx.resume().catch(() => {});
@@ -2676,14 +2676,16 @@
         }
         // Backlog vừa phải → tăng NHẸ tốc độ chunk MỚI để rút cạn dần (chỉ kích hoạt khi có backlog → không đụng phát thường).
         const lead = _gemPlayhead - ctx.currentTime;
-        const spd = lead > _GEM_SOFT_LEAD ? Math.min(1.12, 1 + (lead - _GEM_SOFT_LEAD) * 0.5) : 1.0;
+        const spd = 1.0;   // KHÔNG đổi playbackRate: BufferSource đổi tốc = đổi CAO ĐỘ → méo/to-nhỏ giữa các chunk
         const buf = ctx.createBuffer(1, n, sampleRate || 24000);
         buf.getChannelData(0).set(f32);
         const node = ctx.createBufferSource();
         node.buffer = buf; node.playbackRate.value = spd; node.connect(ctx.destination);
         // Underrun / lần đầu sau im lặng → RE-PRIME một lần: nhảy playhead tới trọn LEAD phía trước,
         // rồi các chunk kế tiếp nối gapless theo lead đã khôi phục (thay vì mỗi chunk bám currentTime+0.08 → giật).
-        if (_gemPlayhead < ctx.currentTime + 0.02) _gemPlayhead = ctx.currentTime + _GEM_LEAD;
+        const reprime = _gemPlayhead < ctx.currentTime + 0.02;
+        if (reprime) _gemPlayhead = ctx.currentTime + _GEM_LEAD;
+        if (reprime) { const ch = buf.getChannelData(0), fl = Math.min(n, 96); for (let i = 0; i < fl; i++) ch[i] *= i / fl; }   // fade-in 4ms sau khoảng lặng, hết tiếng tách
         const startAt = _gemPlayhead;
         node.start(startAt);
         _gemPlayhead = startAt + buf.duration / spd;
