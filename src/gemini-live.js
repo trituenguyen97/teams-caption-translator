@@ -17,7 +17,9 @@ const { bcp47 } = require('./langs');
 // Engine dịch (Cài đặt → "Model dịch"): state.translateModel = 'live-translate' (mặc định) | 'live-3.8'.
 //  • live-translate: model CHUYÊN dịch (translationConfig) — trễ thấp, ổn định.
 //  • live-3.8: model đối thoại đa năng, dịch theo systemInstruction (mạnh ngữ cảnh/thuật ngữ, có thể trễ hơn).
-const MODELS = { 'live-translate': 'gemini-3.5-live-translate-preview', 'live-3.8': 'gemini-3.8-live' };
+// Gemini 4 Live Translate (khởi dịch <2s, chống vọng âm) là CHÍNH; lỗi kết nối 2 lần liền → lùi về 3.5.
+let _fallback35 = false, _g4Fails = 0;
+const MODELS = { get 'live-translate'() { return _fallback35 ? 'gemini-3.5-live-translate-preview' : 'gemini-4-live-translate'; }, 'live-3.8': 'gemini-3.8-live' };
 function _engine() { return 'live-translate'; }   // luôn 3.5 Live Translate (chỉ lấy CHỮ); giọng đọc = luồng riêng tts-live.js
 const ttsLive = require('./tts-live');
 // Đọc NGAY khi 1 câu DỊCH vừa có dấu kết câu (theo luồng chữ dịch, không chờ chốt hàng). _spokenN = số câu dịch đã gửi đọc trong lượt.
@@ -470,7 +472,7 @@ async function _ensure() {
   if (_connecting) return _connecting;
   _connecting = (async () => {
     try { _session = await _connect(); }
-    catch (e) { console.warn('[live-translate] connect lỗi:', e && e.message); _session = null; send('gemini-status', { error: e && e.message }); if (_started) _scheduleReconnect(); }
+    catch (e) { console.warn('[live-translate] connect lỗi:', e && e.message); if (!_fallback35 && ++_g4Fails >= 2) { _fallback35 = true; console.warn('[live-translate] gemini-4 lỗi → dùng 3.5'); } _session = null; send('gemini-status', { error: e && e.message }); if (_started) _scheduleReconnect(); }
     finally { _connecting = null; }
     return _session;
   })();

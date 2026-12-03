@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+- Dịch bằng Gemini 4 Live Translate: bắt đầu dịch nhanh hơn (~2 lần), chống vọng âm tốt hơn; tự lùi về 3.5 nếu lỗi
+
 ## 1.5.0 — 2026-12-02
 
 - Giọng đọc mới Supertonic-3 chạy trên máy: 1 giọng cố định, đọc nhanh, không đổi giọng, không tốn lượt — chọn 10 giọng + tốc độ đọc trong Cài đặt
