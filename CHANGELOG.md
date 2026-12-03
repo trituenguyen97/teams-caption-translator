@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+## 1.6.0 — 2026-12-03
+
 - Dịch bằng Gemini 4 Live Translate: bắt đầu dịch nhanh hơn (~2 lần), chống vọng âm tốt hơn; tự lùi về 3.5 nếu lỗi
 
 ## 1.5.0 — 2026-12-02
