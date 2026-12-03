@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+## 1.7.0 — 2026-12-03
+
 - Giọng đọc dùng trực tiếp giọng của Gemini 4 Live Translate (bỏ giọng đọc trên máy và các tinh chỉnh ngắt câu)
 
 ## 1.6.0 — 2026-12-03
