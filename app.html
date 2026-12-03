@@ -1408,35 +1408,6 @@
           <button class="lay-opt" data-layout="dual" title="2 luồng (gốc | dịch)" type="button"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="5" height="1.6" rx=".8" opacity=".5"/><rect x="2" y="6" width="5" height="1.6" rx=".8" opacity=".5"/><rect x="2" y="9" width="5" height="1.6" rx=".8" opacity=".5"/><rect x="9" y="4.5" width="5" height="1.6" rx=".8"/><rect x="9" y="7.5" width="5" height="1.6" rx=".8"/></svg></button>
         </div>
       </div>
-      <div class="menu-row" id="s-tts-row">
-        <span data-i18n="settings.ttsVoice">Giọng đọc (trên máy)</span>
-        <div style="display:flex;gap:6px;align-items:center">
-          <select id="s-tts-voice" style="flex:1"></select>
-          <input type="range" id="s-tts-speed" min="1" max="2" step="0.05" style="width:90px" title="Tốc độ đọc">
-          <span id="s-tts-speed-v" style="font-size:11px;min-width:34px">1.50×</span>
-        </div>
-        <span class="menu-note" id="s-tts-st"></span>
-      </div>
-      <label class="menu-row menu-check" id="s-savehistory-row">
-        <input type="checkbox" id="s-savehistory" />
-        <span data-i18n="settings.saveHistory">Tự lưu lịch sử phiên</span>
-      </label>
-      <div class="menu-sep"></div>
-
-      <!-- Nhóm: Dịch thuật — chỉ cần Gemini API key (live-translate tự STT + dịch + TTS) -->
-      <div class="menu-group-label" data-i18n="group.translate">Dịch thuật</div>
-      <div class="menu-row" id="s-apikey-row">
-        <span data-i18n="settings.apiKey">Gemini API key</span>
-        <input type="password" id="s-apikey" placeholder="AIza…" autocomplete="off" spellcheck="false">
-        <span id="s-apikey-status" style="font-size:11px;min-height:14px"></span>
-      </div>
-
-      <div class="menu-sep"></div>
-
-      <div class="menu-row">
-        <span data-i18n="settings.uiLang">Ngôn ngữ giao diện</span>
-        <div class="flagrow" id="uilang-row"></div>
-      </div>
 
       <div class="menu-sep"></div>
       <div class="menu-group-label" data-i18n="group.version">Phiên bản</div>

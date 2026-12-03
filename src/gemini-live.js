@@ -27,7 +27,7 @@ let _spokenN = 0;
 function _speakDone(final) {
   const sents = _splitPos(_outAcc);
   const done = final ? sents.length : _doneCount(_outAcc);
-  for (let k = _spokenN; k < done; k++) ttsLive.speak(sents[k].text);
+  /* giọng = audio gốc của model dịch; không đọc lại bằng TTS ngoài */
   if (done > _spokenN) _spokenN = done;
 }
 // Prompt dịch cho model đối thoại (3.8 Live): CHỈ dịch, không trả lời/bình luận; nói trùng đích → im lặng (như echoTargetLanguage:false).
@@ -425,7 +425,7 @@ function _onMessage(gen, m) {
     if (typeof otText === 'string' && otText) { const mg = _mergeTrans(_outAcc, otText); if (mg !== _outAcc) { _outAcc = mg; changed = true; _speakDone(false); } }
     const parts = (sc.modelTurn && sc.modelTurn.parts) || sc.parts;
     if (parts && state.geminiAudioOn !== false) {
-      /* audio của luồng dịch BỎ — luồng đọc riêng (tts-live) đọc trọn câu đã chốt */
+      if (state.geminiAudioOn !== false) for (const p of parts) { const d = p && p.inlineData && p.inlineData.data; if (d) send('gemini-audio', { b64: d, sampleRate: 24000 }); }   // giọng GỐC của model dịch, phát thẳng (không gom/không chỉnh)
     }
     if (changed) {
       _schedulePump();
@@ -496,7 +496,6 @@ function start() {
   // KHÔNG reset _lineBase: id phải TĂNG ĐƠN ĐIỆU xuyên start/stop (renderer chỉ xoá list khi bấm Clear).
   _started = true; _spokenN = 0; _handle = null; _inAcc = ''; _outAcc = ''; _inT = []; _outT = []; _resetCommit(); _clearTurn(); _resetAudio();
   _ensure().catch(() => {});
-  ttsLive.start();
   console.log('[live-translate] start');
 }
 function stop() {
@@ -505,12 +504,11 @@ function stop() {
   if (_inAcc || _outAcc) { _turnEnded = true; _flush(); }   // chốt nốt phần đang dở
   _endTurnHard(); _handle = null; _resetAudio();
   _closeSession();
-  ttsLive.stop();
   send('gemini-clear');
   console.log('[live-translate] stop');
 }
-function onTargetLangChanged() { if (_started) { ttsLive.restart(); _handle = null; _endTurnHard(); clearTimeout(_emitTimer); clearTimeout(_flushTimer); clearTimeout(_pumpTimer); _resetAudio(); _closeSession(); _ensure().catch(() => {}); } }   // đổi đích/giọng → phiên mới
-function setAudioOn(on) { state.geminiAudioOn = !!on; if (!on) { _resetAudio(); ttsLive.clear(); send('gemini-clear'); } }
+function onTargetLangChanged() { if (_started) { _handle = null; _endTurnHard(); clearTimeout(_emitTimer); clearTimeout(_flushTimer); clearTimeout(_pumpTimer); _resetAudio(); _closeSession(); _ensure().catch(() => {}); } }   // đổi đích/giọng → phiên mới
+function setAudioOn(on) { state.geminiAudioOn = !!on; if (!on) { _resetAudio(); send('gemini-clear'); } }
 
 // Validate API key (zero-cost: ListModels). Trả { ok } | { ok:false, error }.
 async function validateKey(key) {

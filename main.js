@@ -101,7 +101,6 @@ app.whenReady().then(() => {
 
   registerAll(app);
   require('./src/updater').init();
-  { const tl = require('./src/tts-local'); tl.setStatusHandler(s => { try { state.win && state.win.webContents.send('tts-status', s); } catch (e) {} }); setTimeout(() => tl.download(), 8000); }   // tải giọng đọc Supertonic lần đầu (nền)   // kiểm tra phiên bản mới (chỉ bản đã đóng gói)
   createWindow();
   startService();
 
