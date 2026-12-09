@@ -1409,6 +1409,27 @@
         </div>
       </div>
 
+      <label class="menu-row menu-check" id="s-savehistory-row">
+        <input type="checkbox" id="s-savehistory" />
+        <span data-i18n="settings.saveHistory">Tự lưu lịch sử phiên</span>
+      </label>
+      <div class="menu-sep"></div>
+
+      <!-- Nhóm: Dịch thuật — BẮT BUỘC Gemini API key -->
+      <div class="menu-group-label" data-i18n="group.translate">Dịch thuật</div>
+      <div class="menu-row" id="s-apikey-row">
+        <span data-i18n="settings.apiKey">Gemini API key</span>
+        <input type="password" id="s-apikey" placeholder="AIza…" autocomplete="off" spellcheck="false">
+        <span id="s-apikey-status" style="font-size:11px;min-height:14px"></span>
+      </div>
+
+      <div class="menu-sep"></div>
+
+      <div class="menu-row">
+        <span data-i18n="settings.uiLang">Ngôn ngữ giao diện</span>
+        <div class="flagrow" id="uilang-row"></div>
+      </div>
+
       <div class="menu-sep"></div>
       <div class="menu-group-label" data-i18n="group.version">Phiên bản</div>
       <div class="menu-row" id="upd-row">
@@ -1651,7 +1672,7 @@
       _currentProvider = 'gemini-live';   // engine duy nhất giờ là Gemini Live Translate
       try {
         const apk = document.getElementById('s-apikey');
-        if (apk) { apk.value = s.apiKey || ''; if (apk.value) _validateApiKey(apk.value); }
+        if (apk) { apk.value = s.apiKey || ''; if (apk.value) _validateApiKey(apk.value); else setTimeout(_requireApiKey, 300); }   // chưa có key → mở Cài đặt bắt nhập
         if (sCapture)  { sCapture.value = _currentSource; applyCaptureUI(_currentSource); }
         if (_currentSource === 'mic' || (_currentSource === 'system' && _systemWithMic)) loadMicDevices(s.micDeviceId || '');
         if (_currentSource === 'system') loadAudioProcesses(_audioProcessName, _audioProcessApp);
@@ -2447,7 +2468,17 @@
     });
 
     // ── Nút ▶: toggle Live Captions (Teams) hoặc ghi âm (audio/mic) ──
+    // BẮT BUỘC có Gemini API key: mở menu ⋮, cuộn tới ô key, focus + báo trên thanh trạng thái.
+    function _requireApiKey() {
+      const apk = document.getElementById('s-apikey');
+      if (apk && apk.value.trim()) return false;
+      try { appMenu.classList.add('open'); _fitAppMenu(); } catch (e) {}
+      if (apk) { apk.scrollIntoView({ block: 'center' }); apk.focus(); apk.style.outline = '2px solid #e57373'; setTimeout(() => { apk.style.outline = ''; }, 2500); }
+      try { statusMsg.textContent = t('status.noApiKey'); } catch (e) {}
+      return true;
+    }
     ccBtn.addEventListener('click', () => {
+      if (!captionsOn && _requireApiKey()) return;   // chưa nhập key → không cho bắt đầu
       try { _gemEnsureCtx(); } catch (e) {}   // mở khoá AudioContext trong user-gesture (autoplay policy) cho Gemini TTS
       ccBtn.disabled = true;
       ccBtn.classList.add('loading');

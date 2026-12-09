@@ -5,6 +5,9 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+- Khôi phục ô nhập Gemini API key, Ngôn ngữ giao diện và Tự lưu lịch sử trong Cài đặt (bị mất ở bản trước)
+- Bắt buộc nhập API key: chưa có key thì app tự mở Cài đặt và không cho bắt đầu dịch
+
 ## 1.10.1 — 2026-12-09
 
 - Giọng đọc trễ hơn live một chút nhưng mượt hơn: đọc theo cụm dài hơn, bớt ngắt vụn và cà giật
