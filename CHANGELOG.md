@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+## 1.9.0 — 2026-12-09
+
 - Có bản mới là app tự hiện hộp thoại hỏi "Cập nhật ngay / Để sau" kèm ghi chú thay đổi, không cần vào Cài đặt bấm kiểm tra
 
 ## 1.8.0 — 2026-12-09
