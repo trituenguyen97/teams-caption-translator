@@ -2602,7 +2602,7 @@
 
     // ── Gemini Live: phát audio dịch (TTS) — STREAM liên tục theo playhead (gapless) ──
     let _gemCtx = null, _gemPlayhead = 0, _gemNodes = [];
-    const _GEM_LEAD = 0.18;        // jitter buffer 180ms: độ trễ MỤC TIÊU, hấp thụ nhiễu IPC main→renderer
+    const _GEM_LEAD = 0.6;         // jitter buffer 180ms: độ trễ MỤC TIÊU, hấp thụ nhiễu IPC main→renderer
     const _GEM_SOFT_LEAD = 0.6;    // lead vượt mức này → tăng NHẸ tốc độ chunk MỚI (≤1.12) rút cạn dần (KHÔNG nén toàn cục → tránh underrun cà giật)
     const _GEM_HARD_LEAD = 20.0;      // lead vượt mức này → BỎ đuôi đã xếp ở tương lai, kéo độ trễ về ~LEAD (chặn hàng đợi phình vô hạn → tiếng tụt khỏi text rồi "như tắt")
     function _gemEnsureCtx() {

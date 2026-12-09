@@ -26,6 +26,7 @@ const tts = require('./tts-vieneu');   // giọng đọc VieNeu-TTS (tiến trì
 // Giữ lại 2 từ cuối chưa có dấu (model hay sửa đuôi). _spokenN = số ký tự của _outAcc đã gửi đọc trong lượt.
 let _spokenN = 0, _speakIdle = null;
 const _CLAUSE_END = /[,;:.!?。、，．！？…]/;
+const _MIN_CHUNK_WORDS = 4;   // cụm quá ngắn ("Vâng,") gộp với cụm sau → bớt ngắt vụn
 function _speakDone(final) {
   clearTimeout(_speakIdle);
   const s = _outAcc || '';
@@ -36,12 +37,12 @@ function _speakDone(final) {
     for (let i = 0; i < rest.length; i++) {
       if (!_CLAUSE_END.test(rest[i])) continue;
       if ((rest[i] === '.' || rest[i] === ',') && /\d/.test(rest[i - 1] || '') && /\d/.test(rest[i + 1] || '')) continue;   // 3.14 / 1,5
-      if (i + 1 < rest.length || final) { cut = i + 1; break; }
+      if (!final && rest.slice(0, i + 1).trim().split(/\s+/).length < _MIN_CHUNK_WORDS && !/[.!?。！？]/.test(rest[i])) continue;
       cut = i + 1; break;
     }
     if (cut < 0) {   // chưa có dấu: đủ dài (≥10 từ) → đọc phần trừ 2 từ cuối
       const w = rest.trim().split(/\s+/).filter(Boolean);
-      if (!final && w.length >= 10) { const keep = w.slice(-2).join(' '); cut = rest.lastIndexOf(keep); if (cut <= 0) cut = -1; }
+      if (!final && w.length >= 22) { const keep = w.slice(-3).join(' '); cut = rest.lastIndexOf(keep); if (cut <= 0) cut = -1; }
       else if (final && rest.trim()) cut = rest.length;
     }
     if (cut <= 0) break;
@@ -49,7 +50,7 @@ function _speakDone(final) {
     if (chunk.replace(/[\s\p{P}]/gu, '').length >= 2) tts.speak(chunk);
     _spokenN += cut; rest = rest.slice(cut);
   }
-  if (!final && rest.trim()) _speakIdle = setTimeout(() => _speakDone(true), 1200);   // im 1.2s → đọc nốt phần dở
+  if (!final && rest.trim()) _speakIdle = setTimeout(() => _speakDone(true), 1500);   // im 1.2s → đọc nốt phần dở
 }
 // Prompt dịch cho model đối thoại (3.8 Live): CHỈ dịch, không trả lời/bình luận; nói trùng đích → im lặng (như echoTargetLanguage:false).
 function _translatePrompt() {
