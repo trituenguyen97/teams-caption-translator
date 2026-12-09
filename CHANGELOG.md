@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+## 1.10.1 — 2026-12-09
+
 - Giọng đọc trễ hơn live một chút nhưng mượt hơn: đọc theo cụm dài hơn, bớt ngắt vụn và cà giật
 
 ## 1.10.0 — 2026-12-09
