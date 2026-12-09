@@ -327,7 +327,7 @@ async function summarizeReport(captions, facts, prevReport) {
 // Đếm lượt CỤC BỘ (API không trả quota còn lại): chỉ tăng khi request tới được model; 429-per-day → đánh dấu hết.
 // Ngày quota reset theo nửa đêm giờ Pacific (chuẩn Gemini API).
 const Store = require('./store');
-const HYDROGEN = { id: 'gemini-4-hydrogen', rpd: 20 };
+const HYDROGEN = { id: 'gemini-3.5-flash-lite', rpd: 20 };   // (tên biến giữ để ít sửa) — tổng thể/artifact/slide dùng 3.5 Flash Lite
 function _ptDay() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()); } catch { return new Date().toISOString().slice(0, 10); } }
 function hydrogenQuota() {
   const q = Store.get('hydrogenQuota', null);

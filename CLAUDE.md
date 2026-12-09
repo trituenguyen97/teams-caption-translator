@@ -32,8 +32,8 @@ Khi người dùng nói kiểu **"sửa X rồi release"**, **"ra bản patch/mi
 
 ## Model AI đang dùng (Gemini API, key người dùng nhập trong app)
 
-- Dịch: `gemini-4-live-translate` (tự lùi `gemini-3.5-live-translate-preview` sau 2 lỗi kết nối), lấy cả chữ lẫn audio (`src/gemini-live.js`).
-- Giọng đọc: audio GỐC của model dịch (gemini-4-live-translate), phát thẳng. tts-local.js/tts-live.js còn trong repo nhưng KHÔNG dùng.
+- Dịch: `gemini-4-live-translate` (lùi 3.5 sau 2 lỗi), CHỈ lấy chữ, bỏ audio (`src/gemini-live.js`).
+- Giọng đọc: VieNeu-TTS v3 Turbo ONNX INT8 — tiến trình phụ `vieneu-tts.exe` (PyInstaller từ `tts-sidecar/vieneu_server.py`, build trong CI, extraResources), JSON-lines stdin/stdout, model tự tải về userData/vieneu-hf. `src/tts-vieneu.js`. Nút loa chỉ bật/tắt.
 - Chốt hàng gốc↔dịch: `gemini-decision-1` qua `POST v1beta/decisions` (API chưa có docs; schema xem comment trong `gemini-live.js`).
-- Tóm tắt liên tục: flash-lite → gemma (Markdown). Tóm tắt tổng: `gemini-4-hydrogen` (20 lượt/ngày, tự sinh HTML + MD) (`src/gemini-text.js`).
+- Tóm tắt liên tục: flash-lite → gemma (Markdown). Tóm tắt tổng/Artifact/Slide: `gemini-3.5-flash-lite` (đếm 20 lượt/ngày cục bộ, tự sinh HTML + MD) (`src/gemini-text.js`).
 - Các model Live chỉ trả AUDIO, không trả text → không dùng được cho tóm tắt hay căn câu.

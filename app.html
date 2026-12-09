@@ -2287,7 +2287,7 @@
       lqTts.textContent = _gemAudioOn ? '🔊' : '🔇';
       lqTts.classList.toggle('active', _gemAudioOn);
       lqTts.setAttribute('aria-expanded', lqTtsPop && lqTtsPop.classList.contains('open') ? 'true' : 'false');
-      lqTts.title = _gemAudioOn ? t('tts.voiceOnTitle', { voice: _gemVoice }) : t('tts.voiceOffTitle');
+      lqTts.title = _gemAudioOn ? t('tts.voiceOnTitle', { voice: 'VieNeu' }) : t('tts.voiceOffTitle');
     }
     function buildTtsPop() {
       if (!lqTtsPop) return;
@@ -2304,26 +2304,11 @@
         if (_ttsPlayCtx.state === 'suspended') _ttsPlayCtx.resume().catch(() => {});
       } catch (e) {}
     }
-    if (lqTts) lqTts.addEventListener('click', (e) => {
+    if (lqTts) lqTts.addEventListener('click', (e) => {   // loa = BẬT/TẮT giọng đọc (VieNeu-TTS)
       e.stopPropagation();
-      lqSrcPop.classList.remove('open'); lqTgtPop.classList.remove('open');
-      buildTtsPop();
-      lqTtsPop.classList.toggle('open');
-      refreshTtsBtn();
-    });
-    if (lqTtsPop) lqTtsPop.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const b = e.target.closest('.lq-tts-opt'); if (!b) return;
-      if (b.dataset.v === 'off') {
-        _gemAudioOn = false;
-        api.saveSettings({ geminiAudioOn: false });
-        try { _gemClearAudio(); } catch (e2) {}
-      } else {
-        _gemVoice = b.dataset.v; _gemAudioOn = true;
-        api.saveSettings({ geminiAudioOn: true, geminiVoice: _gemVoice });
-        try { _gemEnsureCtx(); } catch (e2) {}   // mở khoá AudioContext trong user-gesture
-      }
-      lqTtsPop.classList.remove('open');
+      _gemAudioOn = !_gemAudioOn;
+      api.saveSettings({ geminiAudioOn: _gemAudioOn });
+      if (_gemAudioOn) { try { _gemEnsureCtx(); } catch (e2) {} } else { try { _gemClearAudio(); } catch (e2) {} }
       refreshTtsBtn();
     });
 
@@ -2856,7 +2841,7 @@
       api.exportSummary({ markdown: buildReportDoc(md), defaultName: `bao-cao-${date}.html`, dialogTitle: t('dialog.saveSummaryTitle') });
     }
 
-    // ════ BÁO CÁO TỔNG THỂ: Gemini 4 Hydrogen TỰ SINH trang HTML (CSS + SVG nội tuyến) + biên bản Markdown ════
+    // ════ BÁO CÁO TỔNG THỂ: Gemini 3.5 Flash Lite TỰ SINH trang HTML (CSS + SVG nội tuyến) + biên bản Markdown ════
     // report = { html, markdown, model }. Không còn template/CSS cố định ở app. Phiên lịch sử CŨ (JSON landing-page) → chỉ hiện MD đã lưu.
     function exportReportHtml(r) {
       if (!r || !r.html) return;
@@ -3021,8 +3006,8 @@
     let _artFrame = null, _artBusy = false;
     function _withProbe(html) { return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, ART_PROBE + '</body>') : html + ART_PROBE; }
     const _ART_INFO = {
-      artifact: { key: 'artifact', title: '✦ Artifact', desc: 'Trang tương tác: tab, tìm kiếm, lọc &amp; sắp xếp việc cần làm, tick đã xong, biểu đồ có tooltip — kèm chế độ <b>Trình chiếu</b> có chuyển động.', btn: 'Tạo Artifact (1 lượt Hydrogen)' },
-      slides:   { key: 'slides',   title: '▶ Slide',    desc: 'Bộ trình chiếu kiểu <b>Claude Design</b>: nền kem, nhấn terracotta, mỗi quyết định 1 slide, chuyển động mượt. Phím ←/→ chuyển slide · F toàn màn hình · N lời thoại · G lưới · Ctrl+P in PDF.', btn: 'Tạo Slide (1 lượt Hydrogen)' },
+      artifact: { key: 'artifact', title: '✦ Artifact', desc: 'Trang tương tác: tab, tìm kiếm, lọc &amp; sắp xếp việc cần làm, tick đã xong, biểu đồ có tooltip — kèm chế độ <b>Trình chiếu</b> có chuyển động.', btn: 'Tạo Artifact (1 lượt Flash Lite)' },
+      slides:   { key: 'slides',   title: '▶ Slide',    desc: 'Bộ trình chiếu kiểu <b>Claude Design</b>: nền kem, nhấn terracotta, mỗi quyết định 1 slide, chuyển động mượt. Phím ←/→ chuyển slide · F toàn màn hình · N lời thoại · G lưới · Ctrl+P in PDF.', btn: 'Tạo Slide (1 lượt Flash Lite)' },
     };
     function _showArtifact(rep, kind) {
       kind = kind === 'slides' ? 'slides' : 'artifact'; const info = _ART_INFO[kind];
@@ -3043,7 +3028,7 @@
         + '<span id="art-quota" style="font-size:12px"></span><button type="button" id="art-make">' + info.btn + '</button><span id="art-msg" style="font-size:12px"></span>';
       spBody.style.overflow = 'auto'; spBody.appendChild(card);
       const btn = card.querySelector('#art-make'), qEl = card.querySelector('#art-quota'), msg = card.querySelector('#art-msg');
-      api.hydrogenQuota().then(q => { _setGptQuota(q); qEl.textContent = `Còn ${q.remaining}/${q.limit} lượt Hydrogen hôm nay`; if (q.remaining <= 0) { btn.disabled = true; msg.textContent = 'Hết lượt hôm nay — thử lại sau giờ reset quota.'; } }).catch(() => {});
+      api.hydrogenQuota().then(q => { _setGptQuota(q); qEl.textContent = `Còn ${q.remaining}/${q.limit} lượt Flash Lite hôm nay`; if (q.remaining <= 0) { btn.disabled = true; msg.textContent = 'Hết lượt hôm nay — thử lại sau giờ reset quota.'; } }).catch(() => {});
       btn.addEventListener('click', () => _makeArtifact(rep, btn, msg, kind));
     }
     async function _makeArtifact(rep, btn, msg, kind) {
@@ -3059,7 +3044,7 @@
         if (_spReport === rep && _spView === kind) spShow();
         return;
       }
-      const err = r && r.error === 'quota-exhausted' ? 'Hết lượt Hydrogen hôm nay.' : r && r.error === 'no-key' ? t('summary.needKey') : '❌ ' + shortErr(r && r.error);
+      const err = r && r.error === 'quota-exhausted' ? 'Hết lượt Flash Lite hôm nay.' : r && r.error === 'no-key' ? t('summary.needKey') : '❌ ' + shortErr(r && r.error);
       if (btn) { btn.disabled = !!(r && r.error === 'quota-exhausted'); btn.textContent = 'Thử lại'; }
       if (msg) msg.textContent = err;
     }
@@ -3098,7 +3083,7 @@
     function _setGptQuota(q) {
       const el = document.getElementById('sp-gpt-quota'); if (!el || !q) return;
       el.textContent = `${q.remaining}/${q.limit}`;
-      el.title = q.remaining > 0 ? `Gemini 4 Hydrogen — còn ${q.remaining}/${q.limit} lượt hôm nay` : 'Hết lượt Hydrogen hôm nay → dùng model dự phòng (flash-lite/Gemma)';
+      el.title = q.remaining > 0 ? `Gemini 3.5 Flash Lite — còn ${q.remaining}/${q.limit} lượt hôm nay` : 'Hết lượt Flash Lite hôm nay → dùng model dự phòng (flash-lite/Gemma)';
     }
     function updateSpGptBtn() {
       if (!spGptBtn) return;
@@ -3114,10 +3099,10 @@
       spBody.innerHTML = '<div class="sp-placeholder"><span class="m3-spinner-sm"></span> ' + t('summary.overallGenerating') + '</div>';
       const caps = [...captionData.values()];
       let rep = null, usedModel = '';
-      try {   // 1) Gemini 4 Hydrogen (20 lượt/ngày): dashboard + biên bản markdown trong 1 lượt
+      try {   // 1) Gemini 3.5 Flash Lite (20 lượt/ngày): dashboard + biên bản markdown trong 1 lượt
         const hr = await api.summarizeOverall({ captions: caps, facts: summaryFacts() });
         if (hr && hr.quota) _setGptQuota(hr.quota);
-        if (hr && hr.ok) { rep = hr.report; usedModel = 'Gemini 4 Hydrogen'; }
+        if (hr && hr.ok) { rep = hr.report; usedModel = 'Gemini 3.5 Flash Lite'; }
         else if (hr && hr.error === 'no-key') { spGptBtn.disabled = false; spBody.innerHTML = '<div class="sp-error">' + t('summary.needKey') + '</div>'; return; }
       } catch (e) {}
       if (rep) {   // landing-page JSON → render iframe đẹp trong panel; ⬇.html xuất bản đầy đủ

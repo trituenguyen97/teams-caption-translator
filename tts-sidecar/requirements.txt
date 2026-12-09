@@ -1,0 +1,10 @@
+sea-g2p>=0.9.1
+onnxruntime>=1.20.0
+numpy
+soundfile
+soxr
+kaldi-native-fbank>=1.20
+tokenizers>=0.20
+huggingface_hub
+PyYAML
+pyinstaller

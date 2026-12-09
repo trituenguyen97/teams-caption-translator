@@ -58,3 +58,7 @@ extension/mp3-exp/
 !extension.pem
 
 build/release-notes.md
+
+tts-sidecar/dist/
+tts-sidecar/build/
+tts-sidecar/*.spec

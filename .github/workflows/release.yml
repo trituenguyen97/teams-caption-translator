@@ -54,6 +54,20 @@ jobs:
           [ -s build/release-notes.md ] || echo "- Bản v$VERSION" > build/release-notes.md
           cat build/release-notes.md
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build giọng đọc VieNeu-TTS (tiến trình phụ, PyInstaller)
+        run: |
+          python -m pip install -q --upgrade pip
+          pip install -q "vieneu==3.8.7" --no-deps
+          pip install -q -r tts-sidecar/requirements.txt
+          cd tts-sidecar
+          pyinstaller --noconfirm --log-level ERROR --onedir --name vieneu-tts --distpath dist --workpath build \
+            --collect-all vieneu --collect-all sea_g2p --collect-all onnxruntime --collect-all kaldi_native_fbank --collect-data tokenizers vieneu_server.py
+          ls dist/vieneu-tts
+
       - run: npm ci
 
       - name: Build bản cài Windows (NSIS + latest.yml)

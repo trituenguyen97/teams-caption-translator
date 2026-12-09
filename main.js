@@ -101,6 +101,7 @@ app.whenReady().then(() => {
 
   registerAll(app);
   require('./src/updater').init();
+  if (state.geminiAudioOn !== false) setTimeout(() => { try { require('./src/tts-vieneu').start(); } catch (e) {} }, 3000);   // nạp sẵn giọng đọc trong nền
   createWindow();
   startService();
 
@@ -113,5 +114,6 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 app.on('before-quit', () => {
+  try { require('./src/tts-vieneu').shutdown(); } catch {}
   try { require('./src/process-audio').stop(); } catch {}
 });

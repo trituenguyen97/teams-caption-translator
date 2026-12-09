@@ -178,7 +178,6 @@ function registerAll(app) {
     try { const p = payload || {}; return await geminiText.summarizeOverall(p.captions || [], p.facts || null); }
     catch (e) { return { ok: false, error: e.message, quota: geminiText.hydrogenQuota() }; }
   });
-  ipcMain.handle('tts-local-status', () => ({ ready: require('./tts-local').isAvailable() }));
   ipcMain.handle('hydrogen-quota', () => geminiText.hydrogenQuota());
   // Artifact (tương tác JS + trình chiếu) từ biên bản Markdown — tạo theo yêu cầu, 1 lượt Hydrogen.
   ipcMain.handle('summarize-artifact', async (_, payload) => {
