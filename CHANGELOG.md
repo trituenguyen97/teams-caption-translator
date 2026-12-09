@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+- Có bản mới là app tự hiện hộp thoại hỏi "Cập nhật ngay / Để sau" kèm ghi chú thay đổi, không cần vào Cài đặt bấm kiểm tra
+
 ## 1.8.0 — 2026-12-09
 
 - Giọng đọc mới VieNeu-TTS v3 Turbo chạy trên máy: giọng Việt tự nhiên, ổn định; nút loa chỉ còn bật/tắt. Lần đầu tự tải model (~290MB)

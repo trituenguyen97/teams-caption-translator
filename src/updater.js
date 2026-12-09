@@ -49,7 +49,7 @@ function init() {
   _au.logger = { info: m => console.log('[updater]', m), warn: m => console.warn('[updater]', m), error: m => console.warn('[updater]', m), debug() {} };
   _au.on('checking-for-update', () => _send({ state: 'checking' }));
   _au.on('update-not-available', () => _send({ state: 'latest' }));
-  _au.on('update-available', info => _send({ state: 'available', version: info.version, notes: _notes(info), date: info.releaseDate }));
+  _au.on('update-available', info => { _send({ state: 'available', version: info.version, notes: _notes(info), date: info.releaseDate }); _ask(info); });
   _au.on('download-progress', p => _send({ ..._pick(), state: 'downloading', percent: Math.round(p.percent || 0) }));
   _au.on('update-downloaded', info => {
     _send({ state: 'downloaded', version: info.version, notes: _notes(info) });
@@ -58,6 +58,20 @@ function init() {
   _au.on('error', e => _send({ ..._pick(), state: 'error', error: (e && e.message) || String(e) }));
   setTimeout(check, CHECK_DELAY_MS);
   setInterval(() => { if (_last.state !== 'downloading' && _last.state !== 'downloaded') check(); }, RECHECK_MS);
+}
+// Có bản mới → TỰ hỏi người dùng (1 lần/phiên/phiên bản). Đồng ý → tải → tự cài & khởi động lại.
+let _askedVer = null;
+async function _ask(info) {
+  if (_askedVer === info.version) return; _askedVer = info.version;
+  const { dialog } = require('electron');
+  const notes = _notes(info).replace(/^#+\s*/gm, '').slice(0, 900);
+  const r = await dialog.showMessageBox(state.win || undefined, {
+    type: 'info', title: 'Có phiên bản mới',
+    message: `Đã có phiên bản mới v${info.version} (đang dùng v${app.getVersion()}).`,
+    detail: (notes ? 'Thay đổi:\n' + notes + '\n\n' : '') + 'Cập nhật ngay? App sẽ tải bản mới rồi tự khởi động lại.',
+    buttons: ['Cập nhật ngay', 'Để sau'], defaultId: 0, cancelId: 1, noLink: true,
+  }).catch(() => ({ response: 1 }));
+  if (r.response === 0) { try { await _au.downloadUpdate(); } catch (e) { _send({ ..._pick(), state: 'error', error: (e && e.message) || String(e) }); } }
 }
 function _pick() { return { version: _last.version, notes: _last.notes }; }   // giữ version/notes khi đổi trạng thái tải
 
