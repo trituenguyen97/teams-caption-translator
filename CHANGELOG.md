@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+## 1.8.0 — 2026-12-09
+
 - Giọng đọc mới VieNeu-TTS v3 Turbo chạy trên máy: giọng Việt tự nhiên, ổn định; nút loa chỉ còn bật/tắt. Lần đầu tự tải model (~290MB)
 - Không dùng audio của Gemini nữa, chỉ lấy chữ dịch
 - Tóm tắt tổng / Artifact / Slide chuyển sang Gemini 3.5 Flash Lite
