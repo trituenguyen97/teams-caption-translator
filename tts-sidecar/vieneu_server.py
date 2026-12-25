@@ -3,9 +3,11 @@
 Giao thức JSON-lines qua stdin/stdout (UTF-8):
   vào : {"id": 1, "text": "...", "voice": "Mai Anh"}   |  {"cmd": "stop"}  (bỏ câu đang đọc + hàng đợi)
   ra  : {"ready": true, "sr": 48000, "voices": [[label, id], ...]}  (sau khi nạp model)
-        {"id": 1, "pcm": "<base64 int16 LE mono>"}  (stream nhiều lần)
+        {"id": 1, "pcm": "<base64 int16 LE mono>"}  (TRỌN cụm, 1 lần)
         {"id": 1, "done": true}
         {"status": "loading" | "error", "error": "..."}
+Vì sao không stream: trên CPU laptop lúc đang họp, model sinh ~1.0-1.3x (có khi 2-3x) thời lượng audio → phát kiểu
+stream luôn cạn đệm GIỮA TỪ (nghe đứt, rè ở từ cuối). Sinh xong trọn cụm rồi mới phát thì chỗ nghỉ luôn rơi vào giữa 2 cụm.
 Model tự tải lần đầu về HF_HOME (Electron đặt = userData/vieneu-hf).
 """
 import sys, os, json, base64, threading, queue
@@ -32,6 +34,28 @@ def reader():
             jobs.put((cancel_gen[0], m))
     os._exit(0)   # Electron đóng stdin → thoát
 
+MERGE_CHARS = 90   # máy đọc không kịp: gộp các cụm đang chờ thành 1 lần đọc → liền mạch, đỡ tốn CPU
+def next_job():
+    """Lấy cụm kế tiếp, gộp thêm các cụm đang chờ cùng lượt/cùng giọng (tới MERGE_CHARS ký tự)."""
+    global held
+    gen, m = held or jobs.get(); held = None
+    m = dict(m)
+    while True:
+        try: g2, m2 = jobs.get_nowait()
+        except queue.Empty: break
+        if g2 != gen or m2.get("voice") != m.get("voice") or len(m["text"]) + len(m2["text"]) >= MERGE_CHARS:
+            held = (g2, m2); break
+        m["text"] += " " + m2["text"]; m["id"] = m2.get("id")
+    return gen, m
+held = None
+
+def fade_edges(a, n=480):   # 10ms: hai mép về 0, không tiếng tách
+    n = min(n, a.size // 2)
+    if n:
+        a = a.copy(); ramp = np.linspace(0, 1, n, dtype=np.float32)
+        a[:n] *= ramp; a[-n:] *= ramp[::-1]
+    return a
+
 def main():
     emit({"status": "loading"})
     try:
@@ -43,13 +67,14 @@ def main():
     emit({"ready": True, "sr": 48000, "voices": voices})
     threading.Thread(target=reader, daemon=True).start()
     while True:
-        gen, m = jobs.get()
+        gen, m = next_job()
         if gen != cancel_gen[0]: continue
         jid = m.get("id"); voice = m.get("voice") or None
         try:
-            for ch in tts.infer_stream(m["text"], voice=voice):
-                if gen != cancel_gen[0]: break
-                a = np.clip(np.asarray(ch, dtype=np.float32).reshape(-1), -1, 1)
+            a = np.asarray(tts.infer(m["text"], voice=voice), dtype=np.float32).reshape(-1)
+            if gen != cancel_gen[0]: continue   # đã bấm tắt trong lúc đang sinh
+            if a.size:
+                a = fade_edges(np.clip(a, -1, 1))
                 emit({"id": jid, "pcm": base64.b64encode((a * 32767).astype("<i2").tobytes()).decode()})
         except Exception as e:
             emit({"id": jid, "error": str(e)})

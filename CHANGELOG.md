@@ -5,6 +5,9 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+- Giọng đọc bỏ các tiếng đệm "ừm, ờ, à, vâng, dạ" (phụ đề vẫn giữ nguyên)
+- Giọng đọc không còn đứt giữa từ hay rè ở từ cuối: tạo xong trọn cụm rồi mới phát, không đọc lẻ từ đang dịch dở. Tiếng ra trễ hơn một chút
+
 ## 1.10.2 — 2026-12-09
 
 - Khôi phục ô nhập Gemini API key, Ngôn ngữ giao diện và Tự lưu lịch sử trong Cài đặt (bị mất ở bản trước)

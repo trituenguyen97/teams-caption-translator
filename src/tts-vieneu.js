@@ -1,7 +1,7 @@
 /**
  * tts-vieneu.js — Giọng đọc: VieNeu-TTS v3 Turbo (ONNX INT8, CPU) chạy trong tiến trình phụ `vieneu-tts.exe`
- * (PyInstaller, nguồn tts-sidecar/vieneu_server.py). Giao thức JSON-lines stdin/stdout, audio stream PCM16 48kHz.
- *  - Khởi động SẴN khi mở app (nạp model ~3-6s trong nền) → lúc cần đọc là có ngay (âm đầu ~0.2-0.3s).
+ * (PyInstaller, nguồn tts-sidecar/vieneu_server.py). Giao thức JSON-lines stdin/stdout, mỗi cụm trả 1 gói PCM16 48kHz trọn vẹn.
+ *  - Khởi động SẴN khi mở app (nạp model ~3-6s trong nền) → lúc cần đọc không phải chờ nạp (trễ = thời gian sinh trọn cụm).
  *  - Model tự tải lần đầu (~290MB) về userData/vieneu-hf; sau đó chạy offline.
  *  - Bật/tắt theo state.geminiAudioOn (nút loa). Giọng cố định (mặc định của VieNeu).
  */

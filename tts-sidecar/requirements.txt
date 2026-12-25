@@ -1,10 +1,11 @@
-sea-g2p>=0.9.1
-onnxruntime>=1.20.0
-numpy
-soundfile
-soxr
-kaldi-native-fbank>=1.20
-tokenizers>=0.20
-huggingface_hub
-PyYAML
+# GHIM phiên bản đã chạy thử với vieneu 3.8.7. Đừng để trôi: tokenizers 1.0 bỏ Tokenizer.encode() → giọng đọc câm hẳn.
+sea-g2p==0.11.0
+onnxruntime==1.32.0
+numpy==2.5.5
+soundfile==0.14.0
+soxr==1.2.0
+kaldi-native-fbank==1.23.3
+tokenizers==0.23.3
+huggingface_hub==2.8.0
+PyYAML==6.0.5
 pyinstaller

@@ -22,35 +22,26 @@ let _fallback35 = false, _g4Fails = 0;
 const MODELS = { get 'live-translate'() { return _fallback35 ? 'gemini-3.5-live-translate-preview' : 'gemini-4-live-translate'; }, 'live-3.8': 'gemini-3.8-live' };
 function _engine() { return 'live-translate'; }   // luôn 3.5 Live Translate (chỉ lấy CHỮ); giọng đọc = VieNeu-TTS (tts-vieneu.js)
 const tts = require('./tts-vieneu');   // giọng đọc VieNeu-TTS (tiến trình phụ)
-// Đọc THEO LIVE: cắt bản dịch thành CỤM theo dấu , ; : . ? ! (hoặc ~8 từ không dấu), đọc ngay từng cụm.
-// Giữ lại 2 từ cuối chưa có dấu (model hay sửa đuôi). _spokenN = số ký tự của _outAcc đã gửi đọc trong lượt.
+const { cleanSpeech, nextCut, idleMs, idleCut } = require('./speech-text');
+// Đọc THEO LIVE: cắt bản dịch thành CỤM theo dấu câu, bỏ từ đệm (ừm/vâng…) rồi đọc ngay từng cụm.
+// _spokenN = số ký tự của _outAcc đã gửi đọc trong lượt.
 let _spokenN = 0, _speakIdle = null;
-const _CLAUSE_END = /[,;:.!?。、，．！？…]/;
-const _MIN_CHUNK_WORDS = 4;   // cụm quá ngắn ("Vâng,") gộp với cụm sau → bớt ngắt vụn
 function _speakDone(final) {
   clearTimeout(_speakIdle);
   const s = _outAcc || '';
   if (_spokenN > s.length) _spokenN = s.length;   // model rút gọn/thay bản dịch
-  let rest = s.slice(_spokenN);
-  for (;;) {
-    let cut = -1;
-    for (let i = 0; i < rest.length; i++) {
-      if (!_CLAUSE_END.test(rest[i])) continue;
-      if ((rest[i] === '.' || rest[i] === ',') && /\d/.test(rest[i - 1] || '') && /\d/.test(rest[i + 1] || '')) continue;   // 3.14 / 1,5
-      if (!final && rest.slice(0, i + 1).trim().split(/\s+/).length < _MIN_CHUNK_WORDS && !/[.!?。！？]/.test(rest[i])) continue;
-      cut = i + 1; break;
-    }
-    if (cut < 0) {   // chưa có dấu: đủ dài (≥10 từ) → đọc phần trừ 2 từ cuối
-      const w = rest.trim().split(/\s+/).filter(Boolean);
-      if (!final && w.length >= 22) { const keep = w.slice(-3).join(' '); cut = rest.lastIndexOf(keep); if (cut <= 0) cut = -1; }
-      else if (final && rest.trim()) cut = rest.length;
-    }
-    if (cut <= 0) break;
-    const chunk = rest.slice(0, cut).trim();
-    if (chunk.replace(/[\s\p{P}]/gu, '').length >= 2) tts.speak(chunk);
-    _spokenN += cut; rest = rest.slice(cut);
-  }
-  if (!final && rest.trim()) _speakIdle = setTimeout(() => _speakDone(true), 1500);   // im 1.2s → đọc nốt phần dở
+  for (let cut; (cut = nextCut(s.slice(_spokenN), final)) > 0;) _speakTo(cut);
+  if (!final) _armSpeakIdle();
+}
+function _speakTo(cut) {
+  const chunk = cleanSpeech(_outAcc.slice(_spokenN, _spokenN + cut));
+  _spokenN += cut;
+  if (chunk) tts.speak(chunk);
+}
+function _armSpeakIdle() {   // model khựng giữa câu → đọc nốt phần đã trọn, mẩu đuôi lẻ chờ thêm
+  clearTimeout(_speakIdle);
+  const rest = _outAcc.slice(_spokenN);
+  if (rest.trim()) _speakIdle = setTimeout(() => { _speakTo(idleCut(_outAcc.slice(_spokenN))); _armSpeakIdle(); }, idleMs(rest));
 }
 // Prompt dịch cho model đối thoại (3.8 Live): CHỈ dịch, không trả lời/bình luận; nói trùng đích → im lặng (như echoTargetLanguage:false).
 function _translatePrompt() {
