@@ -5,6 +5,8 @@ Ghi thay đổi mới dưới mục `[Unreleased]`, rồi chạy `npm run releas
 
 ## [Unreleased]
 
+## 1.10.3 — 2026-12-25
+
 - Giọng đọc bỏ các tiếng đệm "ừm, ờ, à, vâng, dạ" (phụ đề vẫn giữ nguyên)
 - Giọng đọc không còn đứt giữa từ hay rè ở từ cuối: tạo xong trọn cụm rồi mới phát, không đọc lẻ từ đang dịch dở. Tiếng ra trễ hơn một chút
 
